@@ -389,34 +389,10 @@
     v.play().catch(() => {});
   }
 
-  // RedGIFs: izravna mp4 datoteka preko njihovog javnog API-ja; ako ne uspije, njihov ugrađeni player
-  let rgToken = null;
-  async function redgifsUrl(id) {
-    if (!rgToken) {
-      const t = await fetch("https://api.redgifs.com/v2/auth/temporary");
-      if (!t.ok) throw new Error("token");
-      rgToken = (await t.json()).token;
-    }
-    const r = await fetch(`https://api.redgifs.com/v2/gifs/${id}`, { headers: { Authorization: "Bearer " + rgToken } });
-    if (!r.ok) throw new Error("gif");
-    const urls = ((await r.json()).gif || {}).urls || {};
-    if (!urls.hd && !urls.sd) throw new Error("url");
-    return { src: urls.hd || urls.sd, poster: urls.poster || urls.thumbnail };
-  }
   function redgifsEmbed(m, info) {
     m.replaceChildren(el("iframe", { src: `https://www.redgifs.com/ifr/${info.id}`, allow: "autoplay; fullscreen",
       allowFullscreen: true, referrerPolicy: "no-referrer" }),
       el("div", { className: "veil", onclick: () => m.classList.add("shown") }));
-  }
-  async function startRedgifs(m, info) {
-    try {
-      const { src, poster } = await redgifsUrl(info.id);
-      const v = el("video", { controls: true, playsInline: true, autoplay: true, loop: true, src, poster: poster || "" });
-      v.setAttribute("playsinline", "");
-      v.addEventListener("error", () => redgifsEmbed(m, info), { once: true });
-      m.replaceChildren(v, el("div", { className: "veil", onclick: () => m.classList.add("shown") }));
-      v.play().catch(() => {});
-    } catch { redgifsEmbed(m, info); }
   }
 
   function mediaBlock(p) {
@@ -450,7 +426,7 @@
     if (info.poster) m.append(el("img", { src: info.poster, loading: "lazy", alt: "", referrerPolicy: "no-referrer" }));
     else m.append(el("div", { className: "poster-empty", textContent: info.kind === "redgifs" ? "RedGIFs video" : "Video" }));
     const play = el("button", { className: "play", ariaLabel: "Pokreni" }, el("span", { textContent: "▶" }));
-    play.onclick = () => info.kind === "redgifs" ? startRedgifs(m, info) : startVideo(m, info);
+    play.onclick = () => info.kind === "redgifs" ? redgifsEmbed(m, info) : startVideo(m, info);
     m.append(el("span", { className: "badge", textContent: info.kind === "gif" ? "GIF" : "video" }), play, veil);
     return m;
   }
