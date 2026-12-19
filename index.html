@@ -18,37 +18,102 @@
     }
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   }
-  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 80px; }
-  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -.3px; }
-  .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 90px; }
   button, input, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
 
-  /* postavke */
-  details.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; }
-  details.panel > summary {
-    list-style: none; padding: 14px 16px; font-weight: 600; display: flex; justify-content: space-between;
+  /* zaglavlje */
+  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 26px; margin: 0 0 2px; letter-spacing: -.3px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex: 0 0 auto; }
+  .btn {
+    border: 0; border-radius: 10px; padding: 10px 14px; background: var(--accent); color: var(--accent-text);
+    font-weight: 600; font-size: 15px;
   }
-  details.panel > summary::-webkit-details-marker { display: none; }
-  details.panel > summary::after { content: "＋"; color: var(--muted); }
-  details.panel[open] > summary::after { content: "－"; }
-  .panel-body { padding: 0 16px 16px; }
+  .btn.light { background: var(--chip); color: var(--text); font-weight: 500; }
+  .btn:disabled { opacity: .5; }
+  .status { color: var(--muted); font-size: 14px; margin: 12px 0 0; min-height: 20px; }
+  .error { color: #c0392b; }
+  .welcome { margin-top: 28px; color: var(--muted); }
+
+  /* rezultati */
+  nav.jump {
+    position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0; margin: 16px 0 0;
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line);
+  }
+  nav.jump::-webkit-scrollbar { display: none; }
+  nav.jump a {
+    flex: 0 0 auto; text-decoration: none; color: var(--text); background: var(--chip);
+    padding: 5px 10px; border-radius: 999px; font-size: 13px;
+  }
+  nav.jump a.dim { opacity: .45; }
+  section.sr { scroll-margin-top: 60px; }
+  section.sr > h2 {
+    font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted);
+    margin: 34px 0 4px; font-weight: 700;
+  }
+  section.sr > h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .empty { color: var(--muted); font-size: 14px; padding: 8px 0 4px; }
+  article { padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  article a.title { color: var(--text); text-decoration: none; font-weight: 600; font-size: 17px; line-height: 1.35; }
+
+  /* mediji */
+  .media { margin-top: 12px; position: relative; overflow: hidden; border-radius: 8px; background: var(--chip); }
+  .media img, .media video { display: block; width: 100%; height: auto; transition: filter .25s; }
+  .media video { max-height: 80vh; background: #000; }
+  .media iframe { display: block; width: 100%; height: 75vh; border: 0; background: #000; }
+  .strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip > img { scroll-snap-align: start; flex: 0 0 100%; object-fit: contain; max-height: 85vh; }
+  .arrow {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+    width: 44px; height: 44px; border-radius: 50%; border: 0;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 22px; line-height: 44px; text-align: center;
+  }
+  .arrow.prev { left: 8px; } .arrow.next { right: 8px; }
+  .arrow[hidden] { display: none; }
+  .badge {
+    position: absolute; right: 8px; top: 8px; z-index: 2; background: rgba(0,0,0,.6); color: #fff;
+    font-size: 12px; padding: 3px 9px; border-radius: 999px; pointer-events: none;
+  }
+  .play {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2;
+    border: 0; background: none; padding: 0;
+  }
+  .play span {
+    width: 64px; height: 64px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff;
+    font-size: 26px; line-height: 64px; text-align: center; padding-left: 4px;
+  }
+  .poster-empty { height: 240px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 18px; color: var(--muted); font-size: 13px; }
+  /* zamućenje: dok je slika zamućena, sloj preko nje hvata prvi dodir */
+  body.blur .media:not(.shown) img,
+  body.blur .media:not(.shown) video,
+  body.blur .media:not(.shown) iframe { filter: blur(28px); }
+  .veil { display: none; position: absolute; inset: 0; z-index: 3; }
+  body.blur .media:not(.shown) .veil { display: block; }
+  .ext { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+  /* postavke (na dnu) */
+  #settings { margin-top: 56px; scroll-margin-top: 16px; }
+  #settings > h2 { font-size: 20px; margin: 0 0 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px 16px; margin-top: 14px; }
   label.field { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
   input[type=password], input[type=text], textarea {
     width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
   }
   textarea { min-height: 70px; resize: vertical; }
   .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
-
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip {
     display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px 7px 12px; border-radius: 999px;
-    background: var(--chip); border: 1px solid transparent; font-size: 14px; user-select: none;
+    background: var(--chip); font-size: 14px; user-select: none; cursor: pointer;
   }
   .chip.on { background: var(--accent); color: var(--accent-text); }
   .chip .x { opacity: .5; border: 0; background: none; padding: 0 2px; font-size: 14px; }
@@ -57,57 +122,14 @@
   .row > input { flex: 1; min-width: 0; width: auto; }
   .ghost { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 9px 12px; }
   .link { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 0; text-decoration: underline; }
-
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button { border: 0; background: none; padding: 8px 14px; }
   .seg button.on { background: var(--accent); color: var(--accent-text); }
-
   input[type=range] { width: 100%; accent-color: var(--accent); }
-  .controls { display: grid; gap: 4px; }
+  .apply { width: 100%; margin-top: 18px; padding: 14px; font-size: 16px; }
 
-  .go {
-    width: 100%; margin-top: 4px; padding: 15px; border: 0; border-radius: 12px;
-    background: var(--accent); color: var(--accent-text); font-weight: 600; font-size: 17px;
-  }
-  .go:disabled { opacity: .5; }
-  .status { text-align: center; color: var(--muted); font-size: 14px; margin: 12px 0 0; min-height: 20px; }
-  .error { color: #c0392b; }
-
-  /* rezultati */
-  nav.jump {
-    position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0; margin: 22px 0 0;
-    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line);
-  }
-  nav.jump::-webkit-scrollbar { display: none; }
-  nav.jump a {
-    flex: 0 0 auto; text-decoration: none; color: var(--text); background: var(--chip);
-    padding: 5px 10px; border-radius: 999px; font-size: 13px;
-  }
-  section.sr { scroll-margin-top: 60px; }
-  section.sr > h2 {
-    font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted);
-    margin: 34px 0 4px; font-weight: 700;
-  }
-  .empty { color: var(--muted); font-size: 14px; padding: 8px 0 4px; }
-  article { padding: 18px 0; border-bottom: 1px solid var(--line); }
-  .meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-  article a.title { color: var(--text); text-decoration: none; font-weight: 600; font-size: 17px; line-height: 1.35; }
-  .media { margin-top: 12px; position: relative; overflow: hidden; border-radius: 8px; }
-  .strip { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 8px; }
-  .strip img { scroll-snap-align: start; flex: 0 0 100%; }
-  .media img {
-    display: block; width: 100%; height: auto; border-radius: 8px; background: var(--chip);
-    transition: filter .25s;
-  }
-  body.blur .media img { filter: blur(28px); }
-  body.blur .media.shown img { filter: none; }
-  .badge {
-    position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff;
-    font-size: 12px; padding: 3px 8px; border-radius: 999px; pointer-events: none;
-  }
-  .ext { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--muted); }
-
-  .blurtoggle { position: fixed; right: 16px; bottom: 16px; z-index: 10;
+  .float { position: fixed; right: 16px; bottom: 16px; z-index: 10; display: flex; gap: 8px; }
+  .float button {
     border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 10px 14px; font-size: 13px;
     box-shadow: 0 2px 10px rgba(0,0,0,.12);
   }
@@ -115,12 +137,49 @@
 </head>
 <body class="blur">
 <main>
-  <h1>Digest</h1>
-  <div class="sub" id="lastInfo">Najbolje objave po subredditu, bez algoritma.</div>
+  <header class="top">
+    <div>
+      <h1>Digest</h1>
+      <div class="sub" id="lastInfo">Najbolje objave po subredditu, bez algoritma.</div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="go">Osvježi</button>
+      <button class="btn light" id="toSettings" title="Postavke" aria-label="Postavke">⚙</button>
+    </div>
+  </header>
+  <div class="status" id="status"></div>
 
-  <details class="panel" id="setup">
-    <summary>Postavke</summary>
-    <div class="panel-body">
+  <div id="results"></div>
+
+  <section id="settings">
+    <h2>Postavke</h2>
+    <div class="sub">Promjene se spremaju odmah, a primjenjuju se na idućem osvježavanju.</div>
+
+    <div class="card">
+      <label class="field">Subredditi <span id="subCount"></span></label>
+      <div class="chips" id="chips"></div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="newSub" placeholder="dodaj subreddit" autocapitalize="off" autocomplete="off">
+        <button class="ghost" id="addSub">Dodaj</button>
+      </div>
+      <div class="row" style="margin-top:6px; gap:14px">
+        <button class="link" id="allOn">uključi sve</button>
+        <button class="link" id="allOff">isključi sve</button>
+      </div>
+
+      <label class="field">Objava po subredditu: <b id="nVal"></b></label>
+      <input type="range" id="n" min="1" max="10" step="1">
+
+      <label class="field">Razdoblje i redoslijed</label>
+      <div class="row" style="flex-wrap:wrap; gap:10px">
+        <div class="seg" id="period"><button data-v="day">Dan</button><button data-v="week">Tjedan</button></div>
+        <div class="seg" id="order"><button data-v="list">Moj redoslijed</button><button data-v="abc">A–Ž</button></div>
+      </div>
+
+      <button class="btn apply" id="apply">Spremi i osvježi</button>
+    </div>
+
+    <div class="card">
       <label class="field" for="token">Apify token</label>
       <input type="password" id="token" autocomplete="off" placeholder="apify_api_…">
       <div class="hint">Sprema se samo u ovom pregledniku.</div>
@@ -132,47 +191,19 @@
       <label class="field">Opasna zona</label>
       <button class="link" id="forget">Obriši token i sve postavke iz ovog preglednika</button>
     </div>
-  </details>
-
-  <div class="controls">
-    <label class="field" style="margin-top:0">Subredditi <span id="subCount"></span></label>
-    <div class="chips" id="chips"></div>
-    <div class="row" style="margin-top:10px">
-      <input type="text" id="newSub" placeholder="dodaj subreddit" autocapitalize="off" autocomplete="off">
-      <button class="ghost" id="addSub">Dodaj</button>
-    </div>
-    <div class="row" style="margin-top:6px; gap:14px">
-      <button class="link" id="allOn">uključi sve</button>
-      <button class="link" id="allOff">isključi sve</button>
-    </div>
-
-    <label class="field">Objava po subredditu: <b id="nVal"></b></label>
-    <input type="range" id="n" min="1" max="10" step="1">
-
-    <label class="field">Razdoblje i redoslijed</label>
-    <div class="row" style="flex-wrap:wrap; gap:10px">
-      <div class="seg" id="period">
-        <button data-v="day">Dan</button><button data-v="week">Tjedan</button>
-      </div>
-      <div class="seg" id="order">
-        <button data-v="list">Moj redoslijed</button><button data-v="abc">A–Ž</button>
-      </div>
-    </div>
-
-    <button class="go" id="go" style="margin-top:22px">Prikaži</button>
-    <div class="status" id="status"></div>
-  </div>
-
-  <div id="results"></div>
+  </section>
 </main>
 
-<button class="blurtoggle" id="blurToggle">Otkrij slike</button>
+<div class="float">
+  <button id="blurToggle">Otkrij slike</button>
+</div>
 
 <script>
 (() => {
   const ACTOR = "fatihtahta~reddit-scraper-search-fast";
   const PRICE = 0.0015;                    // $ po objavi, približno
   const KEY = "rdigest.settings", LAST = "rdigest.last";
+  const HLS_JS = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
 
   // ---------- stanje ----------
   const store = {
@@ -188,11 +219,12 @@
     return e;
   };
   const clean = name => name.trim().replace(/^\/?r\//i, "").replace(/[^A-Za-z0-9_]/g, "");
+  const ready = () => s.token && s.subs.some(x => x.on);
 
   // ---------- postavke ----------
+  $("toSettings").onclick = () => $("settings").scrollIntoView();
   $("token").value = s.token;
   $("token").addEventListener("change", e => { s.token = e.target.value.trim(); save(); });
-  if (!s.token || !s.subs.length) $("setup").open = true;
 
   function addSubs(names) {
     const have = new Set(s.subs.map(x => x.name.toLowerCase()));
@@ -215,16 +247,15 @@
   function drawChips() {
     const box = $("chips"); box.replaceChildren();
     s.subs.forEach((x, i) => {
-      const x_ = el("button", { className: "x", textContent: "×", title: "Ukloni" });
-      x_.onclick = e => { e.stopPropagation(); s.subs.splice(i, 1); save(); drawChips(); };
-      const c = el("span", { className: "chip" + (x.on ? " on" : ""), textContent: x.name }, x_);
+      const del = el("button", { className: "x", textContent: "×", title: "Ukloni" });
+      del.onclick = e => { e.stopPropagation(); s.subs.splice(i, 1); save(); drawChips(); };
+      const c = el("span", { className: "chip" + (x.on ? " on" : ""), textContent: x.name }, del);
       c.onclick = () => { x.on = !x.on; save(); drawChips(); };
       box.append(c);
     });
     if (!s.subs.length) box.append(el("span", { className: "hint", textContent: "Još nema subreddita." }));
     updateCount();
   }
-
   function seg(id, key) {
     const box = $(id);
     const paint = () => box.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === s[key]));
@@ -232,14 +263,12 @@
     paint();
   }
   seg("period", "period"); seg("order", "order");
-
   $("n").value = s.n;
   $("n").oninput = e => { s.n = +e.target.value; save(); updateCount(); };
-
   function updateCount() {
     const on = s.subs.filter(x => x.on).length;
     $("nVal").textContent = s.n;
-    $("subCount").textContent = on ? `· ${on} uključeno · oko ${(on * s.n * PRICE).toFixed(2)} $` : "";
+    $("subCount").textContent = on ? `· ${on} uključeno · oko ${(on * s.n * PRICE).toFixed(2)} $ po osvježavanju` : "";
   }
 
   // ---------- zamućenje ----------
@@ -251,58 +280,155 @@
   };
 
   // ---------- dohvat ----------
-  $("go").onclick = async () => {
-    const subs = s.subs.filter(x => x.on).map(x => x.name);
-    const st = $("status"); st.className = "status";
-    if (!s.token) { $("setup").open = true; st.textContent = "Upiši Apify token u Postavkama."; return; }
-    if (!subs.length) { st.textContent = "Uključi barem jedan subreddit."; return; }
+  async function scrape(subs, period, n, signal) {
+    const r = await fetch(`https://api.apify.com/v2/acts/${ACTOR}/run-sync-get-dataset-items?timeout=280&clean=true`, {
+      method: "POST", signal,
+      headers: { "Authorization": "Bearer " + s.token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        urls: subs.map(x => `https://www.reddit.com/r/${x}/top/?t=${period}`),
+        maxPosts: n, includeNsfw: true, scrapeComments: false,
+      }),
+    });
+    if (r.status === 401 || r.status === 403) throw new Error("Apify ne prihvaća token. Provjeri ga u Postavkama.");
+    if (r.status === 402) throw new Error("Apify kredit je potrošen za ovaj mjesec.");
+    if (r.status === 408) throw new Error("Apify nije stigao na vrijeme. Probaj s manje subreddita.");
+    if (!r.ok) throw new Error(`Apify je vratio grešku ${r.status}.`);
+    return r.json();
+  }
 
-    $("go").disabled = true;
+  async function refresh() {
+    const st = $("status"); st.className = "status";
+    if (!ready()) {
+      st.textContent = !s.token ? "Upiši Apify token u Postavkama." : "Uključi barem jedan subreddit u Postavkama.";
+      $("settings").scrollIntoView(); return;
+    }
+    const subs = s.subs.filter(x => x.on).map(x => x.name);
+    $("go").disabled = $("apply").disabled = true;
+    window.scrollTo({ top: 0 });
     const t0 = Date.now();
-    const tick = setInterval(() => st.textContent = `Dohvaćam… ${Math.round((Date.now() - t0) / 1000)} s`, 500);
+    let phase = "Dohvaćam";
+    const tick = setInterval(() => st.textContent = `${phase}… ${Math.round((Date.now() - t0) / 1000)} s`, 500);
     const ctrl = new AbortController(); const kill = setTimeout(() => ctrl.abort(), 300000);
     try {
-      const r = await fetch(`https://api.apify.com/v2/acts/${ACTOR}/run-sync-get-dataset-items?timeout=280&clean=true`, {
-        method: "POST", signal: ctrl.signal,
-        headers: { "Authorization": "Bearer " + s.token, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          urls: subs.map(x => `https://www.reddit.com/r/${x}/top/?t=${s.period}`),
-          maxPosts: s.n, includeNsfw: true, scrapeComments: false,
-        }),
-      });
-      if (r.status === 401 || r.status === 403) throw new Error("Apify ne prihvaća token. Provjeri ga u Postavkama.");
-      if (r.status === 402) throw new Error("Apify kredit je potrošen za ovaj mjesec.");
-      if (r.status === 408) throw new Error("Apify nije stigao na vrijeme. Probaj s manje subreddita.");
-      if (!r.ok) throw new Error(`Apify je vratio grešku ${r.status}.`);
-      const posts = await r.json();
-      const result = { at: Date.now(), subs, n: s.n, period: s.period, posts };
+      let posts = await scrape(subs, s.period, s.n, ctrl.signal);
+      // Subredditi bez ijedne objave: drugi pokušaj s tjednom, da se vidi jesu li samo mirni ili nedostupni.
+      const got = new Set(posts.map(p => (p.subreddit || "").toLowerCase()));
+      const empty = subs.filter(x => !got.has(x.toLowerCase()));
+      const unavailable = [];
+      if (empty.length && s.period === "day") {
+        phase = `Dopunjavam ${empty.length} prazna`;
+        const extra = await scrape(empty, "week", s.n, ctrl.signal);
+        extra.forEach(p => p._week = true);
+        posts = posts.concat(extra);
+        const got2 = new Set(extra.map(p => (p.subreddit || "").toLowerCase()));
+        empty.forEach(x => { if (!got2.has(x.toLowerCase())) unavailable.push(x); });
+      } else unavailable.push(...empty);
+      const result = { at: Date.now(), subs, n: s.n, period: s.period, posts, unavailable };
       store.set(LAST, result);
-      $("setup").open = false;
       render(result);
       st.textContent = "";
-      $("results").scrollIntoView({ behavior: "smooth" });
     } catch (e) {
       st.classList.add("error");
       st.textContent = e.name === "AbortError" ? "Predugo traje, prekinuto." : (e.message || "Nešto nije u redu s vezom.");
     } finally {
-      clearInterval(tick); clearTimeout(kill); $("go").disabled = false;
+      clearInterval(tick); clearTimeout(kill); $("go").disabled = $("apply").disabled = false;
     }
-  };
+  }
+  $("go").onclick = refresh;
+  $("apply").onclick = refresh;
+
+  // ---------- mediji ----------
+  const unesc = u => u && u.replace(/&amp;/g, "&");
+  function bestImage(img) {
+    if (!img) return null;
+    const big = (img.resolutions || []).find(x => (x.width || 0) >= 600);
+    return unesc(big ? big.url : (img.source || {}).url);
+  }
+  function mediaOf(p) {
+    const img0 = ((p.preview || {}).images || [])[0];
+    const poster = bestImage(img0);
+    const rv = (p.media && p.media.reddit_video) || (p.secure_media && p.secure_media.reddit_video);
+    if (rv && (rv.hls_url || rv.fallback_url)) {
+      return { kind: "video", hls: unesc(rv.hls_url), mp4: unesc(rv.fallback_url || (p.preview || {}).video_preview_url), poster };
+    }
+    const gifMp4 = img0 && img0.variants && img0.variants.mp4 && img0.variants.mp4.source && img0.variants.mp4.source.url;
+    if (gifMp4) return { kind: "gif", mp4: unesc(gifMp4), poster };
+    const url = p.url_overridden_by_dest || p.url || "";
+    const rg = url.match(/redgifs\.com\/(?:watch|ifr|i)\/([a-z0-9]+)/i);
+    if (rg) return { kind: "redgifs", id: rg[1].toLowerCase(), poster };
+    if (Array.isArray(p.gallery_images) && p.gallery_images.length) {
+      return { kind: "gallery", srcs: p.gallery_images.map(g => unesc((g.previews || []).slice(-1)[0] || g.url)).filter(Boolean) };
+    }
+    if (poster) return { kind: "image", srcs: [poster] };
+    if (p.thumbnail && /^https?:/.test(p.thumbnail)) return { kind: "image", srcs: [unesc(p.thumbnail)] };
+    return null;
+  }
+
+  let hlsLoading = null;
+  const loadHls = () => hlsLoading ||= new Promise((ok, fail) => {
+    const sc = el("script", { src: HLS_JS }); sc.onload = () => ok(window.Hls); sc.onerror = fail; document.head.append(sc);
+  });
+  async function startVideo(m, info) {
+    const v = el("video", { controls: true, playsInline: true, autoplay: true, poster: info.poster || "" });
+    v.setAttribute("playsinline", "");
+    if (info.kind === "gif") { v.muted = true; v.loop = true; v.src = info.mp4; }
+    else if (info.hls && v.canPlayType("application/vnd.apple.mpegurl")) v.src = info.hls;
+    else if (info.hls) {
+      try {
+        const Hls = await loadHls();
+        if (Hls && Hls.isSupported()) {
+          const h = new Hls(); h.loadSource(info.hls); h.attachMedia(v);
+          h.on(Hls.Events.ERROR, (_, d) => { if (d.fatal && info.mp4) { h.destroy(); v.src = info.mp4; } });
+        } else v.src = info.mp4;
+      } catch { v.src = info.mp4; }
+    } else v.src = info.mp4;
+    m.replaceChildren(v, el("div", { className: "veil", onclick: () => m.classList.add("shown") }));
+    v.play().catch(() => {});
+  }
+
+  function mediaBlock(p) {
+    const info = mediaOf(p);
+    if (!info) return null;
+    const m = el("div", { className: "media" });
+    const veil = el("div", { className: "veil", onclick: () => m.classList.add("shown") });
+
+    if (info.kind === "gallery" || info.kind === "image") {
+      const strip = el("div", { className: info.srcs.length > 1 ? "strip" : "" });
+      info.srcs.forEach(src => strip.append(el("img", { src, loading: "lazy", alt: "", referrerPolicy: "no-referrer" })));
+      m.append(strip, veil);
+      if (info.srcs.length > 1) {
+        const badge = el("span", { className: "badge", textContent: `1 / ${info.srcs.length}` });
+        const prev = el("button", { className: "arrow prev", textContent: "‹", ariaLabel: "Prethodna" });
+        const next = el("button", { className: "arrow next", textContent: "›", ariaLabel: "Sljedeća" });
+        const step = dir => strip.scrollBy({ left: dir * strip.clientWidth, behavior: "smooth" });
+        prev.onclick = () => step(-1); next.onclick = () => step(1);
+        const update = () => {
+          const i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
+          badge.textContent = `${i + 1} / ${info.srcs.length}`;
+          prev.hidden = i <= 0; next.hidden = i >= info.srcs.length - 1;
+        };
+        strip.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
+        m.append(badge, prev, next); update();
+      }
+      return m;
+    }
+
+    // video, gif, redgifs: plakat s gumbom za pokretanje, a pravi player tek na klik
+    if (info.poster) m.append(el("img", { src: info.poster, loading: "lazy", alt: "", referrerPolicy: "no-referrer" }));
+    else m.append(el("div", { className: "poster-empty", textContent: info.kind === "redgifs" ? "RedGIFs video" : "Video" }));
+    const play = el("button", { className: "play", ariaLabel: "Pokreni" }, el("span", { textContent: "▶" }));
+    play.onclick = () => {
+      if (info.kind === "redgifs") {
+        m.replaceChildren(el("iframe", { src: `https://www.redgifs.com/ifr/${info.id}`, allow: "autoplay; fullscreen",
+          allowFullscreen: true, loading: "lazy", referrerPolicy: "no-referrer" }),
+          el("div", { className: "veil", onclick: () => m.classList.add("shown") }));
+      } else startVideo(m, info);
+    };
+    m.append(el("span", { className: "badge", textContent: info.kind === "gif" ? "GIF" : "video" }), play, veil);
+    return m;
+  }
 
   // ---------- prikaz ----------
-  const unesc = u => u && u.replace(/&amp;/g, "&");
-  function images(p) {
-    if (Array.isArray(p.gallery_images) && p.gallery_images.length) {
-      return p.gallery_images.map(g => unesc((g.previews || []).slice(-1)[0] || g.url)).filter(Boolean);
-    }
-    const img = ((p.preview || {}).images || [])[0];
-    if (img) {
-      const big = (img.resolutions || []).find(x => (x.width || 0) >= 600);
-      return [unesc(big ? big.url : (img.source || {}).url)].filter(Boolean);
-    }
-    if (p.thumbnail && /^https?:/.test(p.thumbnail)) return [unesc(p.thumbnail)];
-    return [];
-  }
   const short = n => (n || 0) >= 1000 ? (n / 1000).toFixed(1).replace(".0", "").replace(".", ",") + "k" : String(n || 0);
   const ago = ms => { const h = Math.round(ms / 3.6e6); return h < 1 ? "upravo" : h < 24 ? `prije ${h} h` : `prije ${Math.round(h / 24)} d`; };
 
@@ -310,27 +436,18 @@
     const link = "https://www.reddit.com" + p.permalink;
     const a = el("article");
     a.append(el("div", { className: "meta",
-      textContent: `▲ ${short(p.score)} · ${short(p.num_comments)} komentara · ${p.created_utc ? ago(Date.now() - Date.parse(p.created_utc)) : ""}` }));
+      textContent: `▲ ${short(p.score)} · ${short(p.num_comments)} komentara${p.created_utc ? " · " + ago(Date.now() - Date.parse(p.created_utc)) : ""}` }));
     a.append(el("a", { className: "title", href: link, target: "_blank", rel: "noopener noreferrer", textContent: p.title || "(bez naslova)" }));
-    const imgs = images(p);
-    if (imgs.length) {
-      const m = el("div", { className: "media" });
-      const strip = el("div", { className: imgs.length > 1 ? "strip" : "" });
-      imgs.forEach(src => strip.append(el("img", { src, loading: "lazy", alt: "", referrerPolicy: "no-referrer" })));
-      m.append(strip);
-      if (imgs.length > 1) m.append(el("span", { className: "badge", textContent: `${imgs.length} slika ⇆` }));
-      else if (p.is_video || /redgifs|gfycat|v\.redd\.it/.test(p.domain || "")) m.append(el("span", { className: "badge", textContent: "▶ video" }));
-      m.onclick = () => { if (document.body.classList.contains("blur")) m.classList.toggle("shown"); };
-      a.append(m);
-    } else if (!p.is_self) {
-      a.append(el("a", { className: "ext", href: link, target: "_blank", rel: "noopener noreferrer", textContent: `Otvori (${p.domain || "link"}) →` }));
-    }
+    const m = mediaBlock(p);
+    if (m) a.append(m);
+    else if (!p.is_self) a.append(el("a", { className: "ext", href: link, target: "_blank", rel: "noopener noreferrer", textContent: `Otvori (${p.domain || "link"}) →` }));
     return a;
   }
 
   function render(res) {
     const by = {};
     res.posts.forEach(p => (by[(p.subreddit || "").toLowerCase()] ||= []).push(p));
+    const unavailable = new Set((res.unavailable || []).map(x => x.toLowerCase()));
     let names = res.subs.slice();
     if (s.order === "abc") names.sort((a, b) => a.localeCompare(b, "hr", { sensitivity: "base" }));
 
@@ -339,21 +456,27 @@
     names.forEach(n => {
       const list = (by[n.toLowerCase()] || []).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, res.n);
       const id = "r-" + n.toLowerCase();
-      nav.append(el("a", { href: "#" + id, textContent: n + (list.length ? "" : " ·") }));
-      const sec = el("section", { className: "sr", id }, el("h2", { textContent: "r/" + n }));
+      nav.append(el("a", { href: "#" + id, textContent: n, className: list.length ? "" : "dim" }));
+      const fromWeek = list.length && list.every(p => p._week);
+      const h = el("h2", { textContent: "r/" + n + " " }, fromWeek ? el("small", { textContent: "· danas ništa, najbolje iz tjedna" }) : null);
+      const sec = el("section", { className: "sr", id }, h);
       if (list.length) list.forEach(p => sec.append(post(p)));
-      else sec.append(el("div", { className: "empty", textContent: res.period === "day" ? "Danas ništa." : "Ovaj tjedan ništa." }));
+      else sec.append(el("div", { className: "empty", textContent: unavailable.has(n.toLowerCase())
+        ? "Ni ovaj tjedan ništa. Subreddit je možda zatvoren, ograničen ili ga scraper ne može čitati."
+        : "Nema objava." }));
       out.append(sec);
     });
     out.prepend(nav);
     const d = new Date(res.at);
-    $("lastInfo").textContent = `Zadnje učitano ${d.toLocaleString("hr-HR", { dateStyle: "short", timeStyle: "short" })} · `
+    $("lastInfo").textContent = `${d.toLocaleString("hr-HR", { dateStyle: "short", timeStyle: "short" })} · `
       + `${res.period === "day" ? "dan" : "tjedan"} · ${res.n} po subredditu`;
   }
 
   drawChips();
   const last = store.get(LAST, null);
   if (last && last.posts) render(last);
+  else $("results").append(el("p", { className: "welcome",
+    textContent: ready() ? "Klikni Osvježi za prve objave." : "Za početak upiši Apify token i dodaj subreddite u Postavkama na dnu stranice." }));
 })();
 </script>
 </body>
