@@ -322,18 +322,24 @@
     const ctrl = new AbortController(); const kill = setTimeout(() => ctrl.abort(), 300000);
     try {
       let posts = await scrape(subs, s.period, s.n, ctrl.signal);
-      // Subredditi bez ijedne objave: drugi pokušaj s tjednom, da se vidi jesu li samo mirni ili nedostupni.
-      const got = new Set(posts.map(p => (p.subreddit || "").toLowerCase()));
-      const empty = subs.filter(x => !got.has(x.toLowerCase()));
-      const unavailable = [];
+      // Prazni subredditi: scraper u velikoj seriji ponekad preskoči pojedine adrese, pa ih prvo
+      // ponovo pitamo za isto razdoblje; tek ako su i tada prazni, gledamo tjedan.
+      const missing = list => { const got = new Set(posts.map(p => (p.subreddit || "").toLowerCase()));
+                                return list.filter(x => !got.has(x.toLowerCase())); };
+      let empty = missing(subs);
+      if (empty.length) {
+        phase = `Ponovo pitam ${empty.length} prazna`;
+        posts = posts.concat(await scrape(empty, s.period, s.n, ctrl.signal));
+        empty = missing(empty);
+      }
       if (empty.length && s.period === "day") {
-        phase = `Dopunjavam ${empty.length} prazna`;
+        phase = `Tražim u tjednu za ${empty.length}`;
         const extra = await scrape(empty, "week", s.n, ctrl.signal);
         extra.forEach(p => p._week = true);
         posts = posts.concat(extra);
-        const got2 = new Set(extra.map(p => (p.subreddit || "").toLowerCase()));
-        empty.forEach(x => { if (!got2.has(x.toLowerCase())) unavailable.push(x); });
-      } else unavailable.push(...empty);
+        empty = missing(empty);
+      }
+      const unavailable = empty;
       const result = { at: Date.now(), subs, n: s.n, period: s.period, posts, unavailable };
       store.set(LAST, result);
       render(result);
