@@ -396,6 +396,34 @@
     const big = (img.resolutions || []).find(x => (x.width || 0) >= 600);
     return unesc(big ? big.url : (img.source || {}).url);
   }
+  // Galerije mogu stići u više oblika: scraperovo polje gallery_images, Redditovi media_metadata
+  // + gallery_data, popis media_assets, ili sve to unutar originalne objave kod crossposta.
+  function galleryImages(post) {
+    const from = p => {
+      if (!p) return [];
+      if (Array.isArray(p.gallery_images) && p.gallery_images.length) {
+        return p.gallery_images.map(g => typeof g === "string" ? g
+          : (g.previews || []).slice(-1)[0] || g.url || (g.s && (g.s.u || g.s.gif))).filter(Boolean);
+      }
+      const meta = p.media_metadata;
+      if (meta && typeof meta === "object") {
+        const order = ((p.gallery_data || {}).items || []).map(x => x.media_id);
+        const ids = order.length ? order : Object.keys(meta);
+        return ids.map(id => meta[id]).filter(m => m && m.status !== "failed").map(m => {
+          const big = (m.p || []).find(x => (x.x || 0) >= 600);
+          return (big && big.u) || (m.s && (m.s.u || m.s.gif));
+        }).filter(Boolean);
+      }
+      if (Array.isArray(p.media_assets) && p.media_assets.length > 1) {
+        return p.media_assets.map(a => typeof a === "string" ? a : a.url || a.src).filter(u => u && /\.(jpe?g|png|webp)|preview\.redd|i\.redd/i.test(u));
+      }
+      return [];
+    };
+    let list = from(post);
+    if (list.length < 2 && Array.isArray(post.crosspost_parent_list)) list = from(post.crosspost_parent_list[0]);
+    return list.map(unesc);
+  }
+
   function mediaOf(p) {
     const img0 = ((p.preview || {}).images || [])[0];
     const poster = bestImage(img0);
@@ -408,9 +436,8 @@
     const url = p.url_overridden_by_dest || p.url || "";
     const rg = url.match(/redgifs\.com\/(?:watch|ifr|i)\/([a-z0-9]+)/i);
     if (rg) return { kind: "redgifs", id: rg[1].toLowerCase(), poster };
-    if (Array.isArray(p.gallery_images) && p.gallery_images.length) {
-      return { kind: "gallery", srcs: p.gallery_images.map(g => unesc((g.previews || []).slice(-1)[0] || g.url)).filter(Boolean) };
-    }
+    const gal = galleryImages(p);
+    if (gal.length > 1) return { kind: "gallery", srcs: gal };
     if (poster) return { kind: "image", srcs: [poster] };
     if (p.thumbnail && /^https?:/.test(p.thumbnail)) return { kind: "image", srcs: [unesc(p.thumbnail)] };
     return null;
