@@ -126,6 +126,10 @@
     background: var(--chip); font-size: 14px; user-select: none; cursor: pointer;
   }
   .chip.on { background: var(--accent); color: var(--accent-text); }
+  .chip[draggable=true] { cursor: grab; }
+  .chip.dragging { opacity: .35; }
+  .chip.drop-before { box-shadow: -3px 0 0 0 var(--muted); }
+  .chip.drop-after { box-shadow: 3px 0 0 0 var(--muted); }
   .chip .x { opacity: .5; border: 0; background: none; padding: 0 2px; font-size: 14px; }
   .chip .x:hover { opacity: 1; }
   .row { display: flex; gap: 8px; align-items: center; }
@@ -167,6 +171,7 @@
 
     <div class="card">
       <label class="field">Subredditi <span id="subCount"></span></label>
+      <div class="hint" style="margin:-2px 0 10px">Klik uključuje ili isključuje, povlačenje mijenja redoslijed.</div>
       <div class="chips" id="chips"></div>
       <div class="row" style="margin-top:10px">
         <input type="text" id="newSub" placeholder="dodaj subreddit" autocapitalize="off" autocomplete="off">
@@ -182,8 +187,8 @@
 
       <label class="field">Razdoblje i redoslijed</label>
       <div class="row" style="flex-wrap:wrap; gap:10px">
-        <div class="seg" id="period"><button data-v="day">Dan</button><button data-v="week">Tjedan</button><button data-v="hot">Popularno</button></div>
-        <div class="seg" id="order"><button data-v="list">Moj redoslijed</button><button data-v="abc">A–Ž</button><button data-v="score">Po glasovima</button></div>
+        <div class="seg" id="period"><button data-v="hot">Popularno</button><button data-v="day">Dan</button><button data-v="week">Tjedan</button></div>
+        <div class="seg" id="order"><button data-v="score">Po glasovima</button><button data-v="list">Moj redoslijed</button><button data-v="abc">A–Ž</button></div>
       </div>
 
       <button class="btn apply" id="apply">Spremi i osvježi</button>
@@ -254,13 +259,41 @@
     location.reload();
   };
 
+  let dragFrom = null;
+  const clearMarks = () => document.querySelectorAll(".chip.drop-before, .chip.drop-after").forEach(x => x.classList.remove("drop-before", "drop-after"));
+  // zadnji rezultati slijede novi redoslijed kvačica
+  const reorder = list => {
+    const pos = new Map(s.subs.map((x, i) => [x.name.toLowerCase(), i]));
+    return list.slice().sort((a, b) => (pos.get(a.toLowerCase()) ?? 1e9) - (pos.get(b.toLowerCase()) ?? 1e9));
+  };
+
   function drawChips() {
     const box = $("chips"); box.replaceChildren();
     s.subs.forEach((x, i) => {
       const del = el("button", { className: "x", textContent: "×", title: "Ukloni" });
       del.onclick = e => { e.stopPropagation(); s.subs.splice(i, 1); save(); drawChips(); };
-      const c = el("span", { className: "chip" + (x.on ? " on" : ""), textContent: x.name }, del);
+      const c = el("span", { className: "chip" + (x.on ? " on" : ""), textContent: x.name, draggable: true }, del);
       c.onclick = () => { x.on = !x.on; save(); drawChips(); };
+      // premještanje povlačenjem mišem
+      c.addEventListener("dragstart", e => { dragFrom = i; c.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", x.name); });
+      c.addEventListener("dragend", () => { c.classList.remove("dragging"); clearMarks(); });
+      c.addEventListener("dragover", e => {
+        if (dragFrom === null) return;
+        e.preventDefault();
+        const r = c.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+        clearMarks(); c.classList.add(after ? "drop-after" : "drop-before"); c.dataset.after = after ? "1" : "";
+      });
+      c.addEventListener("dragleave", () => c.classList.remove("drop-before", "drop-after"));
+      c.addEventListener("drop", e => {
+        e.preventDefault();
+        if (dragFrom === null) return;
+        let to = i + (c.dataset.after ? 1 : 0);
+        const [moved] = s.subs.splice(dragFrom, 1);
+        if (dragFrom < to) to--;
+        s.subs.splice(to, 0, moved);
+        dragFrom = null; save(); drawChips();
+        const l = store.get(LAST, null); if (l && l.posts && s.order === "list") { l.subs = reorder(l.subs); render(l); }
+      });
       box.append(c);
     });
     if (!s.subs.length) box.append(el("span", { className: "hint", textContent: "Još nema subreddita." }));
@@ -503,7 +536,7 @@
       if (quiet.length) out.append(el("div", { className: "empty", style: "margin-top:18px",
         textContent: "Bez objava: " + quiet.map(n => "r/" + n).join(", ") }));
     } else {
-      let names = res.subs.slice();
+      let names = reorder(res.subs);
       if (s.order === "abc") names.sort((a, b) => a.localeCompare(b, "hr", { sensitivity: "base" }));
       const nav = el("nav", { className: "jump" });
       names.forEach(n => {
