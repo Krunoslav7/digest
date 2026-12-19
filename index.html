@@ -43,9 +43,11 @@
   .welcome { margin-top: 28px; color: var(--muted); }
 
   /* rezultati */
+  .jumpwrap { position: sticky; top: 0; z-index: 5; background: var(--bg); margin: 16px 0 0;
+    border-bottom: 1px solid var(--line); display: flex; align-items: center; }
   nav.jump {
-    position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0; margin: 16px 0 0;
-    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line);
+    flex: 1; min-width: 0; padding: 10px 0; display: flex; gap: 6px; overflow-x: auto;
+    scrollbar-width: none; scroll-behavior: smooth;
   }
   nav.jump::-webkit-scrollbar { display: none; }
   nav.jump a {
@@ -53,6 +55,11 @@
     padding: 5px 10px; border-radius: 999px; font-size: 13px;
   }
   nav.jump a.dim { opacity: .45; }
+  .jbtn { flex: 0 0 auto; border: 0; background: none; color: var(--text); font-size: 24px; line-height: 1;
+    width: 28px; height: 32px; padding: 0; opacity: .8; }
+  .jbtn:hover { opacity: 1; }
+  .jbtn[hidden] { display: none; }
+  .meta b { font-weight: 600; color: var(--text); }
   section.sr { scroll-margin-top: 60px; }
   section.sr > h2 {
     font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted);
@@ -176,7 +183,7 @@
       <label class="field">Razdoblje i redoslijed</label>
       <div class="row" style="flex-wrap:wrap; gap:10px">
         <div class="seg" id="period"><button data-v="day">Dan</button><button data-v="week">Tjedan</button></div>
-        <div class="seg" id="order"><button data-v="list">Moj redoslijed</button><button data-v="abc">A–Ž</button></div>
+        <div class="seg" id="order"><button data-v="list">Moj redoslijed</button><button data-v="abc">A–Ž</button><button data-v="score">Po glasovima</button></div>
       </div>
 
       <button class="btn apply" id="apply">Spremi i osvježi</button>
@@ -259,13 +266,14 @@
     if (!s.subs.length) box.append(el("span", { className: "hint", textContent: "Još nema subreddita." }));
     updateCount();
   }
-  function seg(id, key) {
+  function seg(id, key, onChange) {
     const box = $(id);
     const paint = () => box.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === s[key]));
-    box.onclick = e => { if (e.target.dataset.v) { s[key] = e.target.dataset.v; save(); paint(); } };
+    box.onclick = e => { if (e.target.dataset.v) { s[key] = e.target.dataset.v; save(); paint(); onChange && onChange(); } };
     paint();
   }
-  seg("period", "period"); seg("order", "order");
+  seg("period", "period");
+  seg("order", "order", () => { const l = store.get(LAST, null); if (l && l.posts) render(l); });
   $("n").value = s.n;
   $("n").oninput = e => { s.n = +e.target.value; save(); updateCount(); };
   function updateCount() {
@@ -435,11 +443,13 @@
   const short = n => (n || 0) >= 1000 ? (n / 1000).toFixed(1).replace(".0", "").replace(".", ",") + "k" : String(n || 0);
   const ago = ms => { const h = Math.round(ms / 3.6e6); return h < 1 ? "upravo" : h < 24 ? `prije ${h} h` : `prije ${Math.round(h / 24)} d`; };
 
-  function post(p) {
+  function post(p, withSub) {
     const link = "https://www.reddit.com" + p.permalink;
     const a = el("article");
-    a.append(el("div", { className: "meta",
-      textContent: `▲ ${short(p.score)} · ${short(p.num_comments)} komentara${p.created_utc ? " · " + ago(Date.now() - Date.parse(p.created_utc)) : ""}` }));
+    const meta = el("div", { className: "meta" });
+    if (withSub) meta.append(el("b", { textContent: "r/" + p.subreddit }), " · ");
+    meta.append(`▲ ${short(p.score)} · ${short(p.num_comments)} komentara${p.created_utc ? " · " + ago(Date.now() - Date.parse(p.created_utc)) : ""}${withSub && p._week ? " · iz tjedna" : ""}`);
+    a.append(meta);
     a.append(el("a", { className: "title", href: link, target: "_blank", rel: "noopener noreferrer", textContent: p.title || "(bez naslova)" }));
     const m = mediaBlock(p);
     if (m) a.append(m);
@@ -447,29 +457,62 @@
     return a;
   }
 
+  function jumpBar(nav) {
+    const wrap = el("div", { className: "jumpwrap" });
+    const left = el("button", { className: "jbtn", textContent: "‹", ariaLabel: "Lijevo" });
+    const right = el("button", { className: "jbtn", textContent: "›", ariaLabel: "Desno" });
+    left.onclick = () => nav.scrollBy({ left: -nav.clientWidth * .8 });
+    right.onclick = () => nav.scrollBy({ left: nav.clientWidth * .8 });
+    const update = () => {
+      left.hidden = nav.scrollLeft <= 2;
+      right.hidden = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2;
+    };
+    nav.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
+    // kotačić miša pomiče traku vodoravno
+    nav.addEventListener("wheel", e => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && nav.scrollWidth > nav.clientWidth) {
+        e.preventDefault(); nav.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+    window.addEventListener("resize", update);
+    wrap.append(left, nav, right);
+    requestAnimationFrame(update);
+    return wrap;
+  }
+
   function render(res) {
     const by = {};
     res.posts.forEach(p => (by[(p.subreddit || "").toLowerCase()] ||= []).push(p));
     const unavailable = new Set((res.unavailable || []).map(x => x.toLowerCase()));
-    let names = res.subs.slice();
-    if (s.order === "abc") names.sort((a, b) => a.localeCompare(b, "hr", { sensitivity: "base" }));
-
+    const top = n => (by[n.toLowerCase()] || []).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, res.n);
     const out = $("results"); out.replaceChildren();
-    const nav = el("nav", { className: "jump" });
-    names.forEach(n => {
-      const list = (by[n.toLowerCase()] || []).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, res.n);
-      const id = "r-" + n.toLowerCase();
-      nav.append(el("a", { href: "#" + id, textContent: n, className: list.length ? "" : "dim" }));
-      const fromWeek = list.length && list.every(p => p._week);
-      const h = el("h2", { textContent: "r/" + n + " " }, fromWeek ? el("small", { textContent: "· danas ništa, najbolje iz tjedna" }) : null);
-      const sec = el("section", { className: "sr", id }, h);
-      if (list.length) list.forEach(p => sec.append(post(p)));
-      else sec.append(el("div", { className: "empty", textContent: unavailable.has(n.toLowerCase())
-        ? "Ni ovaj tjedan ništa. Subreddit je možda zatvoren, ograničen ili ga scraper ne može čitati."
-        : "Nema objava." }));
-      out.append(sec);
-    });
-    out.prepend(nav);
+
+    if (s.order === "score") {
+      // izmiješano: svaki subreddit i dalje daje najviše N objava, a sve zajedno idu po glasovima
+      const all = res.subs.flatMap(top).sort((a, b) => (b.score || 0) - (a.score || 0));
+      all.forEach(p => out.append(post(p, true)));
+      const quiet = res.subs.filter(n => !top(n).length);
+      if (quiet.length) out.append(el("div", { className: "empty", style: "margin-top:18px",
+        textContent: "Bez objava: " + quiet.map(n => "r/" + n).join(", ") }));
+    } else {
+      let names = res.subs.slice();
+      if (s.order === "abc") names.sort((a, b) => a.localeCompare(b, "hr", { sensitivity: "base" }));
+      const nav = el("nav", { className: "jump" });
+      names.forEach(n => {
+        const list = top(n);
+        const id = "r-" + n.toLowerCase();
+        nav.append(el("a", { href: "#" + id, textContent: n, className: list.length ? "" : "dim" }));
+        const fromWeek = list.length && list.every(p => p._week);
+        const h = el("h2", { textContent: "r/" + n + " " }, fromWeek ? el("small", { textContent: "· danas ništa, najbolje iz tjedna" }) : null);
+        const sec = el("section", { className: "sr", id }, h);
+        if (list.length) list.forEach(p => sec.append(post(p)));
+        else sec.append(el("div", { className: "empty", textContent: unavailable.has(n.toLowerCase())
+          ? "Ni ovaj tjedan ništa. Subreddit je možda zatvoren, ograničen ili ga scraper ne može čitati."
+          : "Nema objava." }));
+        out.append(sec);
+      });
+      out.prepend(jumpBar(nav));
+    }
     const d = new Date(res.at);
     $("lastInfo").textContent = `${d.toLocaleString("hr-HR", { dateStyle: "short", timeStyle: "short" })} · `
       + `${res.period === "day" ? "dan" : "tjedan"} · ${res.n} po subredditu`;
