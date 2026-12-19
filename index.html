@@ -65,23 +65,26 @@
   article a.title { color: var(--text); text-decoration: none; font-weight: 600; font-size: 17px; line-height: 1.35; }
 
   /* mediji */
-  .media { margin-top: 12px; position: relative; overflow: hidden; border-radius: 8px; background: var(--chip); }
+  .media { margin-top: 12px; position: relative; overflow: hidden; border-radius: 8px; background: transparent; }
   .media img, .media video { display: block; width: 100%; height: auto; transition: filter .25s; }
-  .media video { max-height: 80vh; background: #000; }
-  .media iframe { display: block; width: 100%; height: 75vh; border: 0; background: #000; }
+  .media video { max-height: 80vh; background: transparent; }
+  .media iframe { display: block; width: 100%; height: 75vh; border: 0; background: transparent; }
   .strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .strip::-webkit-scrollbar { display: none; }
   .strip > img { scroll-snap-align: start; flex: 0 0 100%; object-fit: contain; max-height: 85vh; }
+  .media img { border-radius: 8px; }
   .arrow {
     position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
-    width: 44px; height: 44px; border-radius: 50%; border: 0;
-    background: rgba(0,0,0,.55); color: #fff; font-size: 22px; line-height: 44px; text-align: center;
+    width: 48px; height: 64px; border: 0; background: transparent; padding: 0;
+    color: #fff; font-size: 40px; line-height: 64px; text-align: center;
+    text-shadow: 0 0 6px rgba(0,0,0,.75), 0 1px 2px rgba(0,0,0,.6);
   }
-  .arrow.prev { left: 8px; } .arrow.next { right: 8px; }
+  .arrow.prev { left: 2px; } .arrow.next { right: 2px; }
   .arrow[hidden] { display: none; }
   .badge {
-    position: absolute; right: 8px; top: 8px; z-index: 2; background: rgba(0,0,0,.6); color: #fff;
-    font-size: 12px; padding: 3px 9px; border-radius: 999px; pointer-events: none;
+    position: absolute; right: 10px; top: 8px; z-index: 2; background: transparent; color: #fff;
+    font-size: 13px; font-weight: 600; pointer-events: none;
+    text-shadow: 0 0 5px rgba(0,0,0,.8), 0 1px 2px rgba(0,0,0,.6);
   }
   .play {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2;
@@ -91,7 +94,7 @@
     width: 64px; height: 64px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff;
     font-size: 26px; line-height: 64px; text-align: center; padding-left: 4px;
   }
-  .poster-empty { height: 240px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 18px; color: var(--muted); font-size: 13px; }
+  .poster-empty { background: var(--chip); border-radius: 8px; height: 240px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 18px; color: var(--muted); font-size: 13px; }
   /* zamućenje: dok je slika zamućena, sloj preko nje hvata prvi dodir */
   body.blur .media:not(.shown) img,
   body.blur .media:not(.shown) video,
@@ -386,6 +389,36 @@
     v.play().catch(() => {});
   }
 
+  // RedGIFs: izravna mp4 datoteka preko njihovog javnog API-ja; ako ne uspije, njihov ugrađeni player
+  let rgToken = null;
+  async function redgifsUrl(id) {
+    if (!rgToken) {
+      const t = await fetch("https://api.redgifs.com/v2/auth/temporary");
+      if (!t.ok) throw new Error("token");
+      rgToken = (await t.json()).token;
+    }
+    const r = await fetch(`https://api.redgifs.com/v2/gifs/${id}`, { headers: { Authorization: "Bearer " + rgToken } });
+    if (!r.ok) throw new Error("gif");
+    const urls = ((await r.json()).gif || {}).urls || {};
+    if (!urls.hd && !urls.sd) throw new Error("url");
+    return { src: urls.hd || urls.sd, poster: urls.poster || urls.thumbnail };
+  }
+  function redgifsEmbed(m, info) {
+    m.replaceChildren(el("iframe", { src: `https://www.redgifs.com/ifr/${info.id}`, allow: "autoplay; fullscreen",
+      allowFullscreen: true, referrerPolicy: "no-referrer" }),
+      el("div", { className: "veil", onclick: () => m.classList.add("shown") }));
+  }
+  async function startRedgifs(m, info) {
+    try {
+      const { src, poster } = await redgifsUrl(info.id);
+      const v = el("video", { controls: true, playsInline: true, autoplay: true, loop: true, src, poster: poster || "" });
+      v.setAttribute("playsinline", "");
+      v.addEventListener("error", () => redgifsEmbed(m, info), { once: true });
+      m.replaceChildren(v, el("div", { className: "veil", onclick: () => m.classList.add("shown") }));
+      v.play().catch(() => {});
+    } catch { redgifsEmbed(m, info); }
+  }
+
   function mediaBlock(p) {
     const info = mediaOf(p);
     if (!info) return null;
@@ -417,13 +450,7 @@
     if (info.poster) m.append(el("img", { src: info.poster, loading: "lazy", alt: "", referrerPolicy: "no-referrer" }));
     else m.append(el("div", { className: "poster-empty", textContent: info.kind === "redgifs" ? "RedGIFs video" : "Video" }));
     const play = el("button", { className: "play", ariaLabel: "Pokreni" }, el("span", { textContent: "▶" }));
-    play.onclick = () => {
-      if (info.kind === "redgifs") {
-        m.replaceChildren(el("iframe", { src: `https://www.redgifs.com/ifr/${info.id}`, allow: "autoplay; fullscreen",
-          allowFullscreen: true, loading: "lazy", referrerPolicy: "no-referrer" }),
-          el("div", { className: "veil", onclick: () => m.classList.add("shown") }));
-      } else startVideo(m, info);
-    };
+    play.onclick = () => info.kind === "redgifs" ? startRedgifs(m, info) : startVideo(m, info);
     m.append(el("span", { className: "badge", textContent: info.kind === "gif" ? "GIF" : "video" }), play, veil);
     return m;
   }
